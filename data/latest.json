@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-09T18:15:23.260562+00:00",
+  "generated_at": "2026-11-16T17:53:23.035652+00:00",
   "models": [
     {
       "id": "mercedes-w210-e55",
@@ -9,17 +9,17 @@
       "personal": true,
       "signal": "stable",
       "supply": {
-        "current": 2,
-        "cc": 2,
+        "current": 0,
+        "cc": 0,
         "gumtree": 0,
         "delta_4w": 0,
         "history": [
-          2
+          0
         ]
       },
       "gumtree_median": 0,
       "price": {
-        "median": 9237,
+        "median": 0,
         "delta_6mo": 0,
         "sold_median_6m": null,
         "sold_count_6m": 0
@@ -47,17 +47,17 @@
       "personal": true,
       "signal": "stable",
       "supply": {
-        "current": 4,
-        "cc": 2,
+        "current": 5,
+        "cc": 3,
         "gumtree": 2,
         "delta_4w": 0,
         "history": [
-          4
+          5
         ]
       },
       "gumtree_median": 0,
       "price": {
-        "median": 12995,
+        "median": 6850,
         "delta_6mo": 0,
         "sold_median_6m": null,
         "sold_count_6m": 0
