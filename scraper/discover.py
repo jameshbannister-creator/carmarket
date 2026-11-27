@@ -6,7 +6,6 @@ Data sources:
   - Sold prices:    carandclassic.com/auctions/results    (C&C auction results, GBP, last 6m)
   - Sold prices:    bringatrailer.com/wp-json/bat/v1/search (BaT results, USD→GBP, last 6m)
   - Sold prices:    angliacarauctions.co.uk/results/classic/{Make} (UK regional, static HTML)
-  - Sold prices:    auction.morrisleslie.com               (Scottish, DataTables, pre-fetched)
   - Sold prices:    iconicauctioneers.com/auction/archive-auctions-cars (fmr. Silverstone, pre-fetched)
   - Sold prices:    handh.co.uk/auctions/auction-results   (H&H Classics, pre-fetched)
   - Sold prices:    mathewsons.co.uk/auction-results       (Mathewsons, pre-fetched)
@@ -364,109 +363,6 @@ def _fetch_anglia_sold(make: str, keywords: list[str]) -> list[int]:
             continue
         try:
             gbp = int(m2.group(1).replace(",", ""))
-            if 500 < gbp < MAX_PRICE:
-                prices.append(gbp)
-        except ValueError:
-            continue
-
-    return prices
-
-
-# ── Sold prices: Morris Leslie ────────────────────────────────────────────────
-
-_ML_ROWS_CACHE: list[list[str]] | None = None
-_ML_CACHE_LOADED = False
-
-MONTH_NAMES = {
-    "january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6,
-    "july": 7, "august": 8, "september": 9, "october": 10, "november": 11, "december": 12,
-}
-
-
-def _load_morris_leslie_rows(page) -> list[list[str]]:
-    """Load all rows from recent Morris Leslie sales into memory (called once)."""
-    global _ML_ROWS_CACHE, _ML_CACHE_LOADED
-    if _ML_CACHE_LOADED:
-        return _ML_ROWS_CACHE or []
-
-    _ML_CACHE_LOADED = True
-    _ML_ROWS_CACHE = []
-
-    try:
-        page.goto(
-            "https://auction.morrisleslie.com/classic-auction-results",
-            timeout=20_000, wait_until="domcontentloaded",
-        )
-        page.wait_for_timeout(1000)
-    except Exception as exc:
-        log.warning("Morris Leslie index fetch failed: %s", exc)
-        return []
-
-    sale_links = page.evaluate(
-        "() => [...document.querySelectorAll('a')]"
-        ".map(a => ({href: a.href, text: a.textContent.trim()}))"
-        ".filter(a => /(january|february|march|april|may|june|july|august|september|october|november|december)-\\d{4}/i.test(a.href))"
-    )
-
-    for link in sale_links:
-        href = link["href"]
-        slug = href.rstrip("/").split("/")[-1].lower()
-        m = re.match(r"([a-z]+)-(\d{4})", slug)
-        if not m:
-            continue
-        month = MONTH_NAMES.get(m.group(1))
-        year = int(m.group(2))
-        if not month:
-            continue
-        try:
-            sale_date = datetime(year, month, 15, tzinfo=timezone.utc)
-        except ValueError:
-            continue
-        if sale_date < SIX_MONTHS_AGO:
-            continue
-
-        log.info("Morris Leslie: loading %s", link.get("text", href))
-        try:
-            page.goto(href, timeout=20_000, wait_until="domcontentloaded")
-            page.wait_for_timeout(1500)
-        except Exception as exc:
-            log.warning("Morris Leslie sale fetch failed %s: %s", href, exc)
-            continue
-
-        rows = page.evaluate(
-            "() => [...document.querySelectorAll('table tbody tr')]"
-            ".map(r => [...r.querySelectorAll('td')].map(td => td.innerText.trim()))"
-        )
-        _ML_ROWS_CACHE.extend(rows)
-        log.info("  loaded %d rows from %s", len(rows), link.get("text", href))
-        time.sleep(CRAWL_DELAY)
-
-    log.info("Morris Leslie: %d total rows cached", len(_ML_ROWS_CACHE))
-    return _ML_ROWS_CACHE
-
-
-def _search_morris_leslie(page, make: str, keywords: list[str]) -> list[int]:
-    """Search pre-fetched Morris Leslie rows by make and keywords."""
-    rows = _load_morris_leslie_rows(page)
-    make_lower = make.lower()
-    kw_lower = [k.lower() for k in keywords if len(k) > 2]
-
-    prices: list[int] = []
-    for row in rows:
-        if len(row) < 9:
-            continue
-        row_make = row[2].lower()
-        row_model = row[3].lower()
-        if make_lower not in row_make:
-            continue
-        combined = f"{row_make} {row_model}"
-        if not all(kw in combined for kw in kw_lower):
-            continue
-        m = re.search(r"£([\d,]+)", row[8])
-        if not m:
-            continue
-        try:
-            gbp = int(m.group(1).replace(",", ""))
             if 500 < gbp < MAX_PRICE:
                 prices.append(gbp)
         except ValueError:
@@ -890,8 +786,6 @@ def run() -> None:
         page = context.new_page()
 
         # Pre-load caches for all auction-house sources (once per run)
-        log.info("Pre-loading Morris Leslie sale data…")
-        _load_morris_leslie_rows(page)
         log.info("Pre-loading Iconic Auctioneers lot data…")
         _load_iconic_lots(page)
         log.info("Pre-loading H&H Classics lot data…")
@@ -945,9 +839,6 @@ def run() -> None:
             keywords = query.lower().split()
             anglia_sold = _fetch_anglia_sold(make, keywords)
 
-            # Sold prices: Morris Leslie (pre-fetched cache)
-            ml_sold = _search_morris_leslie(page, make, keywords)
-
             # Sold prices: Iconic Auctioneers (pre-fetched cache)
             iconic_sold = _search_iconic(make, keywords)
 
@@ -965,17 +856,17 @@ def run() -> None:
             # Sold prices: Historics Auctioneers (pre-fetched cache)
             historics_sold = _historics.search(page, make, keywords)
 
-            all_sold = cc_sold + bat_sold + anglia_sold + ml_sold + iconic_sold + hnh_sold + mathewsons_sold + cc_cars_sold + historics_sold
+            all_sold = cc_sold + bat_sold + anglia_sold + iconic_sold + hnh_sold + mathewsons_sold + cc_cars_sold + historics_sold
             sold_median = int(statistics.median(all_sold)) if all_sold else None
             sold_count_6m = len(all_sold)
 
             if sold_count_6m:
                 log.info(
                     "  sold (6m): %d results, median £%s "
-                    "(C&C:%d BaT:%d Anglia:%d ML:%d Iconic:%d H&H:%d Math:%d CC:%d Hist:%d)",
+                    "(C&C:%d BaT:%d Anglia:%d Iconic:%d H&H:%d Math:%d CC:%d Hist:%d)",
                     sold_count_6m,
                     f"{sold_median:,}",
-                    len(cc_sold), len(bat_sold), len(anglia_sold), len(ml_sold),
+                    len(cc_sold), len(bat_sold), len(anglia_sold),
                     len(iconic_sold), len(hnh_sold), len(mathewsons_sold),
                     len(cc_cars_sold), len(historics_sold),
                 )

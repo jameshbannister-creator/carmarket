@@ -58,7 +58,7 @@ Do not ask James which auction houses exist. Do not wait to be told. If he alrea
 - Car & Classic — implemented (Playwright, Inertia.js JSON)
 - Bring a Trailer — implemented (JSON API)
 - Anglia Car Auctions — implemented (static HTML)
-- Morris Leslie — implemented (Playwright, DataTables)
+- Morris Leslie — removed (was implemented for one specific auction; not an ongoing source)
 - Iconic Auctioneers (fmr. Silverstone Auctions) — implemented
 - H&H Classics — implemented
 - Mathewsons — implemented
