@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T20:48:18.945242+00:00",
+  "generated_at": "2026-12-07T21:23:07.204671+00:00",
   "models": [
     {
       "id": "mercedes-w210-e55",
@@ -47,17 +47,17 @@
       "personal": true,
       "signal": "stable",
       "supply": {
-        "current": 2,
-        "cc": 0,
+        "current": 6,
+        "cc": 4,
         "gumtree": 2,
         "delta_4w": 0,
         "history": [
-          2
+          6
         ]
       },
       "gumtree_median": 0,
       "price": {
-        "median": 0,
+        "median": 12995,
         "delta_6mo": 0,
         "sold_median_6m": null,
         "sold_count_6m": 0
